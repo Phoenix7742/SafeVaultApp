@@ -1,0 +1,133 @@
+<!-- register.html -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>SafeVaultApp - Register</title>
+  <style>
+    body { font-family: system-ui,Segoe UI,Roboto,Arial; padding: 24px; max-width:720px; margin:auto; }
+    label { display:block; margin-top:12px; }
+    input { width:100%; padding:8px; margin-top:4px; box-sizing:border-box; }
+    .hint { font-size:0.9rem; color:#666; }
+    .error { color:#b00020; margin-top:6px; }
+    .success { color: #0a7; margin-top:6px; }
+    .pw-meter { height:8px; background:#eee; border-radius:4px; overflow:hidden; margin-top:6px; }
+    .pw-meter > i { display:block; height:100%; width:0%; background:linear-gradient(90deg,#f44336,#ff9800,#4caf50); transition:width .2s; }
+    button { margin-top:16px; padding:10px 14px; }
+  </style>
+</head>
+<body>
+  <h1>Create account</h1>
+
+  <form id="registerForm" action="/account/submit" method="post" novalidate>
+    <label for="username">Username</label>
+    <input id="username" name="username" type="text" required minlength="3" maxlength="50" autocomplete="username" />
+
+    <label for="email">Email</label>
+    <input id="email" name="email" type="email" required maxlength="256" autocomplete="email" />
+
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" required minlength="8" maxlength="128" autocomplete="new-password" />
+    <div class="pw-meter" aria-hidden="true"><i id="pwBar"></i></div>
+    <div class="hint">Use a long passphrase or a strong password (≥ 8 chars).</div>
+
+    <label for="confirm">Confirm password</label>
+    <input id="confirm" name="confirm" type="password" required autocomplete="new-password" />
+
+    <div id="message" role="status" aria-live="polite"></div>
+
+    <button type="submit">Register</button>
+  </form>
+
+  <script>
+    // Basic client-side validation and UX; server-side validation still authoritative
+    const form = document.getElementById('registerForm');
+    const username = document.getElementById('username');
+    const email = document.getElementById('email');
+    const password = document.getElementById('password');
+    const confirm = document.getElementById('confirm');
+    const message = document.getElementById('message');
+    const pwBar = document.getElementById('pwBar');
+
+    function scorePassword(pw) {
+      let score = 0;
+      if (pw.length >= 8) score += 1;
+      if (pw.length >= 12) score += 1;
+      if (/[A-Z]/.test(pw)) score += 1;
+      if (/[0-9]/.test(pw)) score += 1;
+      if (/[^A-Za-z0-9]/.test(pw)) score += 1;
+      return Math.min(score, 5);
+    }
+
+    function updateMeter() {
+      const s = scorePassword(password.value);
+      const pct = (s / 5) * 100;
+      pwBar.style.width = pct + '%';
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      message.textContent = '';
+      message.className = '';
+
+      const u = username.value.trim();
+      const em = email.value.trim();
+      const pw = password.value;
+      const conf = confirm.value;
+
+      if (u.length < 3 || u.length > 50) {
+        message.textContent = 'Username must be 3–50 characters.';
+        message.className = 'error';
+        return;
+      }
+      if (!em) {
+        message.textContent = 'Email is required.';
+        message.className = 'error';
+        return;
+      }
+      if (pw.length < 8) {
+        message.textContent = 'Password must be at least 8 characters.';
+        message.className = 'error';
+        return;
+      }
+      if (pw !== conf) {
+        message.textContent = 'Passwords do not match.';
+        message.className = 'error';
+        return;
+      }
+
+      // Submit as form-encoded so your [FromForm] endpoint receives it
+      const body = new URLSearchParams();
+      body.append('username', u);
+      body.append('email', em);
+      body.append('password', pw);
+
+      try {
+        const resp = await fetch(form.action, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: body.toString(),
+          credentials: 'same-origin'
+        });
+
+        if (resp.ok) {
+          message.textContent = 'Account created. You can now log in.';
+          message.className = 'success';
+          form.reset();
+          pwBar.style.width = '0%';
+        } else {
+          const json = await resp.json().catch(()=>null);
+          message.textContent = (json && json.message) ? json.message : 'Registration failed';
+          message.className = 'error';
+        }
+      } catch (err) {
+        message.textContent = 'Network error';
+        message.className = 'error';
+      }
+    });
+
+    password.addEventListener('input', updateMeter);
+  </script>
+</body>
+</html>

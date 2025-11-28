@@ -1,0 +1,66 @@
+<!-- login.html -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>SafeVaultApp - Login</title>
+  <style>
+    body { font-family: system-ui,Segoe UI,Roboto,Arial; padding:24px; max-width:480px; margin:auto; }
+    label { display:block; margin-top:12px; }
+    input { width:100%; padding:8px; margin-top:4px; box-sizing:border-box; }
+    .error { color:#b00020; margin-top:6px; }
+  </style>
+</head>
+<body>
+  <h1>Sign in</h1>
+
+  <form id="loginForm" action="/account/login" method="post" novalidate>
+    <label for="username">Username</label>
+    <input id="username" name="username" type="text" required autocomplete="username" />
+
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" required autocomplete="current-password" />
+
+    <div id="message" role="status" aria-live="polite"></div>
+
+    <button type="submit">Sign in</button>
+  </form>
+
+  <script>
+    const form = document.getElementById('loginForm');
+    const message = document.getElementById('message');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      message.textContent = '';
+      message.className = '';
+
+      const body = new URLSearchParams(new FormData(form));
+
+      try {
+        const resp = await fetch(form.action, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: body.toString(),
+          credentials: 'same-origin'
+        });
+
+        if (resp.ok) {
+          message.textContent = 'Signed in';
+          message.className = '';
+          // After sign-in you may redirect to a protected page
+          window.location.href = '/';
+        } else {
+          const json = await resp.json().catch(()=>null);
+          message.textContent = (json && json.message) ? json.message : 'Invalid credentials';
+          message.className = 'error';
+        }
+      } catch (err) {
+        message.textContent = 'Network error';
+        message.className = 'error';
+      }
+    });
+  </script>
+</body>
+</html>
